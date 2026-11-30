@@ -1,7 +1,7 @@
 #  step 2 - model check, SHAP driver analysis, tables, & figures
 
 import json
-import os
+from pathlib import Path
 
 import matplotlib
 matplotlib.use("Agg")
@@ -14,13 +14,18 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, f1_score, roc_auc_score
 from sklearn.model_selection import train_test_split
 
-os.makedirs("results", exist_ok=True)
-os.makedirs("figures", exist_ok=True)
+PROJECT_DIR = Path(__file__).resolve().parents[1]
+DATA_DIR = PROJECT_DIR / "data"
+RESULTS_DIR = PROJECT_DIR / "results"
+FIGURES_DIR = PROJECT_DIR / "figures"
+
+RESULTS_DIR.mkdir(exist_ok=True)
+FIGURES_DIR.mkdir(exist_ok=True)
 plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 13,
                      "axes.spines.top": False, "axes.spines.right": False})
 NAVY, TEAL, GREEN, RED, GREY = "#1B2A4A", "#13807A", "#2E8B57", "#C0392B", "#8A94A6"
 
-df = pd.read_csv(os.path.join("data", "clean.csv"))
+df = pd.read_csv(DATA_DIR / "clean.csv")
 y = df["dropout"]
 X = pd.get_dummies(df.drop(columns=["dropout"]), drop_first=True, dtype=int)
 
@@ -56,7 +61,7 @@ for name, model in models.items():
         "auc": round(roc_auc_score(y_test, prob), 3),
     })
 
-pd.DataFrame(rows).to_csv(os.path.join("results", "model_scores.csv"), index=False)
+pd.DataFrame(rows).to_csv(RESULTS_DIR / "model_scores.csv", index=False)
 print(pd.DataFrame(rows).to_string(index=False))
 N["scores"] = rows
 N["n_train"], N["n_test"], N["n_all"] = len(X_train), len(X_test), len(X)
@@ -85,8 +90,7 @@ S = pd.DataFrame(sv, columns=X.columns, index=X.index)
 ranking = S.abs().mean().sort_values(ascending=False)
 N["ranking"] = [{"col": c, "name": c, "mean_abs_shap": round(v, 3)}
                 for c, v in ranking.items()]
-pd.DataFrame(N["ranking"]).to_csv(os.path.join("results", "driver_ranking.csv"),
-                                  index=False)
+pd.DataFrame(N["ranking"]).to_csv(RESULTS_DIR / "driver_ranking.csv", index=False)
 print("\nTop drivers by mean |SHAP|:")
 print(ranking.head(12).round(3).to_string())
 
@@ -137,7 +141,7 @@ for b, v in zip(bars, vals):
             ha="center", fontsize=14, fontweight="bold", color=NAVY)
 ax.set_ylabel("Dropout rate")
 ax.set_ylim(0, max(vals) * 1.25)
-save = lambda f, n: (f.savefig(os.path.join("figures", n), dpi=200,
+save = lambda f, n: (f.savefig(FIGURES_DIR / n, dpi=200,
                                 bbox_inches="tight"), plt.close(f))
 save(fig, "fig1_tuition_dropout.png")
 
@@ -186,6 +190,6 @@ ax.set_xlabel("GPA semester 1")
 ax.set_ylim(0, max(vals) * 1.3)
 save(fig, "fig5_gpa_dropout.png")
 
-with open(os.path.join("results", "numbers.json"), "w") as f:
+with open(RESULTS_DIR / "numbers.json", "w") as f:
     json.dump(N, f, indent=1, default=str)
 print("\nSaved results/ and figures/")
