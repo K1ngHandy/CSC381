@@ -1,10 +1,12 @@
 #  step 1 - clean the Kaggle student dropout file
 
-import os
+from pathlib import Path
+
 import pandas as pd
 
-RAW = os.path.join("data", "student_dropout.csv")
-CLEAN = os.path.join("data", "clean.csv")
+DATA_DIR = Path(__file__).resolve().parents[1] / "data"
+RAW = DATA_DIR / "student_dropout.csv"
+CLEAN = DATA_DIR / "clean.csv"
 
 df = pd.read_csv(RAW)
 print("Shape:", df.shape)
